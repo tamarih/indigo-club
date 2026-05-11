@@ -1,0 +1,174 @@
+import React, { useState } from 'react';
+import { SITES } from '../data';
+
+const TYPES = ['ביוני', 'קניון', 'מערה', 'ספינה טרופה', 'צוללת', 'אחר'];
+const LEVELS = ['מתחילים', 'ביוני', 'מתקדם'];
+const TYPE_CLS = { ביוני: 'b-green', קניון: 'b-blue', מערה: 'b-amber', 'ספינה טרופה': 'b-coral', צוללת: 'b-blue', אחר: 'b-gray' };
+const LVL_CLS  = { מתחילים: 'b-green', ביוני: 'b-amber', מתקדם: 'b-blue' };
+
+const EMOJIS = [['🪸','קניון'],['🦑','מערה'],['⚓','ספינה'],['🌊','כללי'],['🤿','צוללת'],['🐠','ביוני']];
+
+function SiteForm({ site, onSave, onCancel }) {
+  const [form, setForm] = useState(site || { name:'', desc:'', type:'ביוני', level:'מתחילים', depth:'', emoji:'🪸', active:true });
+  const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
+  return (
+    <div className="card" style={{ borderColor: '#5DCAA5' }}>
+      <div style={{ fontSize: 14, fontWeight: 500, color: '#0F6E56', marginBottom: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
+        <i className="ti ti-map-pin-plus" /> {site ? 'עריכת אתר' : 'אתר חדש'}
+      </div>
+      <div className="form-grid">
+        <div className="form-group full">
+          <label className="lbl">שם האתר *</label>
+          <input value={form.name} onChange={e => set('name', e.target.value)} placeholder="לדוגמה: קניון אכזיב" />
+        </div>
+        <div className="form-group full">
+          <label className="lbl">תיאור</label>
+          <textarea value={form.desc} onChange={e => set('desc', e.target.value)} placeholder="תיאור קצר של האתר..." />
+        </div>
+        <div className="form-group">
+          <label className="lbl">סוג אתר</label>
+          <select value={form.type} onChange={e => set('type', e.target.value)}>
+            {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label className="lbl">רמת קושי</label>
+          <select value={form.level} onChange={e => set('level', e.target.value)}>
+            {LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label className="lbl">עומק (מטר)</label>
+          <input value={form.depth} onChange={e => set('depth', e.target.value)} placeholder='לדוגמה: 8-22' />
+        </div>
+        <div className="form-group">
+          <label className="lbl">אייקון</label>
+          <select value={form.emoji} onChange={e => set('emoji', e.target.value)}>
+            {EMOJIS.map(([e, l]) => <option key={e} value={e}>{e} {l}</option>)}
+          </select>
+        </div>
+      </div>
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button className="btn btn-primary" onClick={() => { if (!form.name) return; onSave(form); }}>
+          <i className="ti ti-device-floppy" /> שמור
+        </button>
+        <button className="btn-sm" onClick={onCancel}>ביטול</button>
+      </div>
+    </div>
+  );
+}
+
+export default function DiveSites({ role }) {
+  const [sites, setSites] = useState(SITES);
+  const [editingId, setEditingId] = useState(null);
+  const [showAdd, setShowAdd] = useState(false);
+  const [search, setSearch] = useState('');
+  const [filterType, setFilterType] = useState('');
+  const [filterLevel, setFilterLevel] = useState('');
+  const [nextId, setNextId] = useState(100);
+
+  const canEdit = role !== 'viewer';
+
+  const save = (form) => {
+    if (editingId) {
+      setSites(p => p.map(s => s.id === editingId ? { ...s, ...form } : s));
+      setEditingId(null);
+    } else {
+      setSites(p => [...p, { ...form, id: nextId }]);
+      setNextId(n => n + 1);
+      setShowAdd(false);
+    }
+  };
+
+  const del = (id) => {
+    if (!window.confirm('למחוק את האתר?')) return;
+    setSites(p => p.filter(s => s.id !== id));
+    if (editingId === id) setEditingId(null);
+  };
+
+  const toggleActive = (id) => setSites(p => p.map(s => s.id === id ? { ...s, active: !s.active } : s));
+
+  const filtered = sites.filter(s => {
+    const q = search.toLowerCase();
+    return (!q || s.name.includes(q) || s.desc.includes(q)) &&
+           (!filterType || s.type === filterType) &&
+           (!filterLevel || s.level === filterLevel);
+  });
+
+  return (
+    <div className="page">
+      <h1 style={{ fontSize: 20, fontWeight: 500, marginBottom: '1.25rem' }}>אתרי צלילה</h1>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, marginBottom: '1.25rem' }}>
+        <div className="stat-card"><div className="stat-lbl">סה"כ אתרים</div><div className="stat-val">{sites.length}</div></div>
+        <div className="stat-card"><div className="stat-lbl">פעילים</div><div className="stat-val" style={{ color: '#0F6E56' }}>{sites.filter(s => s.active).length}</div></div>
+        <div className="stat-card"><div className="stat-lbl">סוגי אתרים</div><div className="stat-val">{[...new Set(sites.map(s => s.type))].length}</div></div>
+      </div>
+
+      {showAdd && <SiteForm onSave={save} onCancel={() => setShowAdd(false)} />}
+
+      <div className="card">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <input type="text" placeholder="חיפוש..." value={search} onChange={e => setSearch(e.target.value)} style={{ width: 160 }} />
+            <select value={filterType} onChange={e => setFilterType(e.target.value)} style={{ width: 'auto', fontSize: 12, padding: '5px 8px' }}>
+              <option value="">כל הסוגים</option>
+              {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+            </select>
+            <select value={filterLevel} onChange={e => setFilterLevel(e.target.value)} style={{ width: 'auto', fontSize: 12, padding: '5px 8px' }}>
+              <option value="">כל הרמות</option>
+              {LEVELS.map(l => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </div>
+          {canEdit && (
+            <button className="btn btn-primary" onClick={() => { setShowAdd(true); setEditingId(null); }}>
+              <i className="ti ti-plus" /> אתר חדש
+            </button>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {filtered.map(s => (
+            <div key={s.id} style={{ border: '0.5px solid rgba(0,0,0,0.1)', borderRadius: 12, overflow: 'hidden', opacity: s.active ? 1 : 0.55 }}>
+              {editingId === s.id
+                ? <SiteForm site={s} onSave={save} onCancel={() => setEditingId(null)} />
+                : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px' }}>
+                    <div style={{ fontSize: 32, width: 52, height: 52, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f4f6f8', borderRadius: 8, flexShrink: 0 }}>
+                      {s.emoji}
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 14, fontWeight: 500, marginBottom: 3 }}>
+                        {s.name}
+                        {!s.active && <span className="badge b-gray" style={{ marginRight: 6 }}>לא פעיל</span>}
+                      </div>
+                      <div style={{ fontSize: 12, color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.desc}</div>
+                      <div style={{ marginTop: 5, display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                        <span className={`badge ${TYPE_CLS[s.type] || 'b-gray'}`}>{s.type}</span>
+                        <span className={`badge ${LVL_CLS[s.level] || 'b-gray'}`}>{s.level}</span>
+                        {s.depth && <span className="badge b-gray">{s.depth}מ'</span>}
+                      </div>
+                    </div>
+                    {canEdit && (
+                      <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                        <button className="btn-sm" onClick={() => { setEditingId(s.id); setShowAdd(false); }}>
+                          <i className="ti ti-edit" /> ערוך
+                        </button>
+                        <button className="btn-sm" onClick={() => toggleActive(s.id)}>
+                          <i className={`ti ${s.active ? 'ti-eye-off' : 'ti-eye'}`} />
+                        </button>
+                        <button className="btn-sm btn-danger" onClick={() => del(s.id)}>
+                          <i className="ti ti-trash" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )
+              }
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

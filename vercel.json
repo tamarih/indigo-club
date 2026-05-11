@@ -1,0 +1,94 @@
+import React from 'react';
+import { REGISTRATIONS, DIVES } from '../data';
+
+function StatusBadge({ s }) {
+  if (s === 'registered') return <span className="badge b-green">נרשם</span>;
+  if (s === 'waitlist')   return <span className="badge b-amber">המתנה</span>;
+  if (s === 'cancelled')  return <span className="badge b-gray">בוטל</span>;
+  return <span className="badge b-gray">{s}</span>;
+}
+function PayBadge({ p }) {
+  if (p === 'paid')    return <span className="badge b-green">שולם</span>;
+  if (p === 'pending') return <span className="badge b-amber">ממתין</span>;
+  return <span className="badge b-gray">{p}</span>;
+}
+
+export default function Dashboard() {
+  const paid    = REGISTRATIONS.filter(r => r.pay === 'paid').length;
+  const pending = REGISTRATIONS.filter(r => r.pay === 'pending').length;
+  const active  = REGISTRATIONS.filter(r => r.status === 'registered').length;
+  const revenue = REGISTRATIONS.filter(r => r.pay === 'paid').reduce((s, r) => s + r.amount, 0);
+
+  return (
+    <div className="page">
+      <h1 style={{ fontSize: 20, fontWeight: 500, marginBottom: '1.25rem' }}>דשבורד</h1>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: '1.25rem' }}>
+        {[
+          { label: 'הרשמות פעילות', val: active,   color: '#0F6E56' },
+          { label: 'שילמו',          val: paid,     color: '#0F6E56' },
+          { label: 'ממתינים לתשלום', val: pending,  color: '#BA7517' },
+          { label: 'הכנסות',         val: `₪${revenue.toLocaleString()}`, color: '#1a1a1a' },
+        ].map(s => (
+          <div key={s.label} className="stat-card">
+            <div className="stat-lbl">{s.label}</div>
+            <div className="stat-val" style={{ color: s.color }}>{s.val}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="card">
+        <div style={{ fontSize: 14, fontWeight: 500, marginBottom: '0.875rem', display: 'flex', alignItems: 'center', gap: 7 }}>
+          <i className="ti ti-list-check" style={{ color: '#0F6E56', fontSize: 17 }} />
+          הרשמות אחרונות
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th style={{ width: '30%' }}>שם</th>
+              <th style={{ width: '30%' }}>צלילה</th>
+              <th style={{ width: '20%' }}>סטטוס</th>
+              <th style={{ width: '20%' }}>תשלום</th>
+            </tr>
+          </thead>
+          <tbody>
+            {REGISTRATIONS.slice(0, 5).map(r => (
+              <tr key={r.id}>
+                <td>{r.name}</td>
+                <td style={{ color: '#6b7280', fontSize: 12 }}>{r.dive}</td>
+                <td><StatusBadge s={r.status} /></td>
+                <td><PayBadge p={r.pay} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="card">
+        <div style={{ fontSize: 14, fontWeight: 500, marginBottom: '0.875rem', display: 'flex', alignItems: 'center', gap: 7 }}>
+          <i className="ti ti-scuba-diving" style={{ color: '#0F6E56', fontSize: 17 }} />
+          צלילות קרובות
+        </div>
+        {DIVES.map(d => (
+          <div key={d.id} style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            padding: '10px 0', borderBottom: '0.5px solid rgba(0,0,0,0.08)'
+          }}>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 500 }}>{d.name}</div>
+              <div style={{ fontSize: 12, color: '#6b7280', marginTop: 2 }}>
+                {d.date} • {d.time} • {d.site}
+              </div>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 13, color: '#6b7280' }}>{d.reg}/{d.max}</span>
+              <span className={`badge ${d.status === 'full' ? 'b-red' : 'b-green'}`}>
+                {d.status === 'full' ? 'מלא' : 'פתוח'}
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
